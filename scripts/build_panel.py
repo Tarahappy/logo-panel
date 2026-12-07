@@ -105,6 +105,8 @@ def change_events(obs: pd.DataFrame) -> pd.DataFrame:
     if (DATA / "logo_change_events.csv").exists():  # keep manual validation
         for r in read_csv(DATA / "logo_change_events.csv"):
             old[(r["ticker"], r["source"], r["event_month"])] = (r.get("validated", ""), r.get("notes", ""))
+    for r in read_csv(DATA / "hand_codes.csv"):  # codes from the review page win (import_validations.py)
+        old[(r["ticker"], r["source"], r["event_month"])] = (r.get("validated", ""), r.get("notes", ""))
     ev["validated"] = [old.get((r.ticker, r.source, r.event_month), ("", ""))[0] for r in ev.itertuples()]
     ev["notes"] = [old.get((r.ticker, r.source, r.event_month), ("", ""))[1] for r in ev.itertuples()]
     ev["date_lower"] = ev.date_lower.dt.date
@@ -129,17 +131,24 @@ def firm_quarter(obs: pd.DataFrame, ev: pd.DataFrame) -> pd.DataFrame:
         e["quarter"] = pd.PeriodIndex(pd.to_datetime(e.date_upper), freq="Q")
         e["is_shape"] = (e.change_type == "shape").astype(int)
         e["is_color"] = (e.change_type == "color").astype(int)
+        e["is_real"] = (e.validated.astype(str) == "1").astype(int)
+        e["is_refresh"] = (e.validated.astype(str) == "2").astype(int)
+        e["is_uncoded"] = (~e.validated.astype(str).isin(["0", "1", "2"])).astype(int)
         agg = e.groupby(["ticker", "quarter"]).agg(logo_change=("ticker", "size"),
                                                    shape_change=("is_shape", "sum"),
                                                    color_change=("is_color", "sum"),
+                                                   logo_change_real=("is_real", "sum"),
+                                                   logo_refresh=("is_refresh", "sum"),
+                                                   logo_change_uncoded=("is_uncoded", "sum"),
                                                    change_phash_dist=("phash_dist", "first"),
                                                    change_color_dist=("color_dist", "first"),
                                                    change_green_shift=("green_shift", "first")).reset_index()
         grid = grid.merge(agg, on=["ticker", "quarter"], how="left")
-        for c in ("logo_change", "shape_change", "color_change"):
+        for c in ("logo_change", "shape_change", "color_change", "logo_change_real", "logo_refresh", "logo_change_uncoded"):
             grid[c] = grid[c].fillna(0).astype(int)
     else:
-        grid["logo_change"] = grid["shape_change"] = grid["color_change"] = 0
+        for c in ("logo_change", "shape_change", "color_change", "logo_change_real", "logo_refresh", "logo_change_uncoded"):
+            grid[c] = 0
     marks_p = DATA / "uspto" / "firm_design_marks.csv"
     if marks_p.exists():
         m = pd.read_csv(marks_p, dtype=str)

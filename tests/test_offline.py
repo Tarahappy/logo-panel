@@ -212,3 +212,21 @@ def test_unclear_capture_is_not_counted_as_new():
     assert W.closer_to_new(variant, old, new) is None
     assert W.closer_to_new(_mk(GREEN, "g2", "2011"), old, new) is True
     assert W.closer_to_new(_mk(RED, "r2", "2008"), old, new) is False
+
+
+def test_import_validations_merge(tmp_path, monkeypatch):
+    import import_validations as iv
+    from common import write_rows, read_csv
+    ev = tmp_path / "events.csv"
+    write_rows(ev, [{"ticker": "A", "source": "wayback", "event_month": "2004-06", "validated": "", "notes": ""},
+                    {"ticker": "B", "source": "live", "event_month": "2026-12", "validated": "", "notes": ""}],
+               ["ticker", "source", "event_month", "validated", "notes"])
+    monkeypatch.setattr(iv, "CODES", tmp_path / "hand_codes.csv")
+    monkeypatch.setattr(iv, "EVENTS", ev)
+    rows = [{"ticker": "A", "source": "wayback", "event_month": "2004-06", "validated": "0", "notes": "", "coded_at": "2026-12-01"},
+            {"ticker": "A", "source": "wayback", "event_month": "2004-06", "validated": "1", "notes": "new mark", "coded_at": "2026-12-02"},
+            {"ticker": "B", "source": "live", "event_month": "2026-12", "validated": "9", "notes": "", "coded_at": "2026-12-02"}]
+    iv.apply(iv.merge(rows))
+    out = {r["ticker"]: r for r in read_csv(ev)}
+    assert out["A"]["validated"] == "1" and out["A"]["notes"] == "new mark"  # later code wins
+    assert out["B"]["validated"] == ""  # invalid code skipped

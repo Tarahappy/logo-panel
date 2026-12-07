@@ -56,11 +56,13 @@ it finished the 500 firms in three runs. The monthly snapshot uses about 30 minu
 | `data/wayback_changes.csv` | Each dated historical change (`change_type` shape or color): last capture with the old logo, first with the new |
 | `data/logos/` | Each unique logo image, stored once per firm |
 | `data/uspto/` | Design marks, design codes, color statements, and the owner-name match list to review |
-| `data/logo_change_events.csv` | **All detected changes** (historical and live), nearest USPTO filing, and blank `validated` and `notes` columns for hand coding |
+| `data/logo_change_events.csv` | **All detected changes** (historical and live), nearest USPTO filing, and `validated` and `notes` columns from hand coding |
+| `data/hand_codes.csv` | Lasting record of hand codes from the review page (ticker, source, event_month, validated, notes, coded_at) |
 | `data/panel_firm_quarter.csv` | **Firm-quarter panel for analysis** |
 | `reports/logo_timelines.html` | Contact sheet of every firm's logos over time (download the repo to view the images) |
 
-Key panel variables: `logo_change` (with `shape_change` and `color_change`), `change_phash_dist` (shape change, 0 to 64), `change_color_dist`
+Key panel variables: `logo_change` (with `shape_change` and `color_change`; after hand coding,
+`logo_change_real`, `logo_refresh` and `logo_change_uncoded` count candidates coded 1, coded 2 and not yet coded), `change_phash_dist` (shape change, 0 to 64), `change_color_dist`
 (0 to 1), `change_green_shift`, current-logo color shares (`red_share` ... `purple_share`,
 `neutral_share`), `dominant_hue`, `n_colors`, `edge_density`, `compressed_kb` (complexity),
 `color_reliable`, `n_design_filings`, `n_design_itu_filings`, `n_changes_to_date`.
@@ -96,8 +98,15 @@ Key panel variables: `logo_change` (with `shape_change` and `color_change`), `ch
   new logo narrow the window, so it can stay wide (Starbucks: June 2005 to June 2012, true date 2011)
   rather than be narrowed wrongly; USPTO filing dates and hand checks can pin it down.
 - **Validate before analysis.** Automated detection will make errors (a site redesign can switch which
-  image is picked). Code each row of `data/logo_change_events.csv` as 1 (real change), 0 (false), or 2
-  (minor refresh), using the contact sheet. The column survives rebuilds.
+  image is picked). Code each candidate as 1 (real change), 0 (false), or 2 (minor refresh) on the
+  **Logo change review** page (a Claude artifact owned by Tara: each candidate's old and new logo side
+  by side, the firm's yearly logos, links to both archived pages and the nearest USPTO filing). Codes
+  save as you go and are shared by everyone the page is shared with as an Editor. To bring them into
+  the data, use the page's **Copy codes as CSV**, save it as a file, and run
+  `python scripts/import_validations.py codes.csv`; it updates `data/hand_codes.csv` and the
+  `validated` column. `build_panel.py` reads `hand_codes.csv`, so codes survive every rebuild. The page
+  shows the candidates as of its last rebuild (`scripts/build_review_data.py` makes its data), so new
+  monthly-snapshot candidates appear on it only after it is rebuilt and republished.
 - **Trademark owners.** Owner names are matched to firms after removing punctuation and legal suffixes:
   exact names, aliases, leading phrases for multi-word names (Home Depot Product Authority for HD), and
   trademark-holding companies for one-word names (Cisco Technology, Chevron Intellectual Property).
