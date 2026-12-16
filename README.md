@@ -24,7 +24,8 @@ repository's default workflow permission does not need changing. The four-firm t
 SBUX) has run, and the Wayback backfill finished all 500 firms on Nov 22, 2026: 1,021 candidate
 logo changes (914 shape, 107 color) at 422 firms, 628 of them with a USPTO design-mark filing
 within 24 months. These are candidates, not confirmed changes; fill the `validated` column of
-`data/logo_change_events.csv` by hand. Candidates dated 2026 (77) deserve extra care, since they
+`data/logo_change_events.csv` by hand. **Hand coding done Dec 15, 2026** for all 1,046 candidates
+(including the Dec 2026 snapshot): 265 real changes at 210 firms, 102 minor refreshes, 673 false, 6 unsure (left blank). Candidates dated 2026 (77) deserve extra care, since they
 compare the live logo with the last archived one and can reflect extraction differences rather than
 a redesign. The nightly backfill now finds nothing to do and exits within a minute.
 
